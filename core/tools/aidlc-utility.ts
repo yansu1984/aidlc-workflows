@@ -3531,6 +3531,18 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
+const CLINE_FILE_HOOKS = [
+  "TaskStart",
+  "TaskResume",
+  "TaskCancel",
+  "TaskError",
+  "TaskComplete",
+  "UserPromptSubmit",
+  "PreToolUse",
+  "PostToolUse",
+  "PreCompact",
+] as const;
+
 const FLOW_ALTERING_CLAUDE_HOOKS = new Set([
   "continue-workflow",
   "deliver-stage-rules",
@@ -4798,6 +4810,18 @@ export async function collectDoctorReport(
           hashes.every((hash) => seedText.includes(`trusted_hash = "${hash}"`));
       } else if (currentHarnessDir === ".cursor") {
         nativePermission = commands.includes(cursorTrustedShell());
+      } else if (currentHarnessName === "cline") {
+        // Cline SR has no project command allowlist for AI-DLC to change. Its
+        // native trust row verifies the executable file hooks themselves.
+        nativeHooks = CLINE_FILE_HOOKS.every((name) => {
+          try {
+            return readFileSync(join(projectDir, ".clinerules", "hooks", name), "utf-8")
+              .includes("aidlc engine adapter cline ");
+          } catch {
+            return false;
+          }
+        });
+        nativePermission = nativeHooks;
       } else if (currentHarnessName === "copilot") {
         // Copilot has no project command allowlist. Its folder-trust contract
         // is checked separately below; this row verifies native hook wiring.
@@ -5303,7 +5327,7 @@ export async function collectDoctorReport(
     ];
     if (harness === ".kiro") tsHooks.push("aidlc-kiro-adapter");
     if (harness === ".codex") tsHooks.push("aidlc-codex-adapter");
-    if (isCopilot) {
+    if (isCopilot || harness === ".cline") {
       tsHooks.push(
         "aidlc-state-transition-guard",
         "aidlc-reviewer-scope",
@@ -5316,6 +5340,7 @@ export async function collectDoctorReport(
       );
     }
     if (harness === ".cursor") tsHooks.push("aidlc-cursor-adapter");
+    if (harness === ".cline") tsHooks.push("aidlc-cline-adapter");
     for (const h of tsHooks) {
       const hookPath = join(projectDir, harness, "hooks", `${h}.ts`);
       results.push({
@@ -5398,6 +5423,34 @@ export async function collectDoctorReport(
           `otherwise ${projectedFileRepair("kiro-ide", ".kiro/settings/cli.json")}, which replaces the whole file`,
       });
       results.push(...kiroIdeIgnoreSourceChecks(projectDir, harness, process.env));
+    }
+  } else if (harness === ".cline") {
+    for (const [file, what] of [
+      [".cline/skills/aidlc/SKILL.md", "/aidlc skill entry point"],
+      [".cline/rules/aidlc.md", "standing method rule"],
+      [".cline/rules/aidlc-onboarding.md", "Cline SR onboarding"],
+      ["AGENTS.md", "harness-neutral project instructions"],
+    ] as const) {
+      results.push({
+        pass: existsSync(join(projectDir, file)),
+        label: `${file} present (${what})`,
+        fix: projectedFileRepair("cline", file),
+      });
+    }
+    for (const name of CLINE_FILE_HOOKS) {
+      const file = join(projectDir, ".clinerules", "hooks", name);
+      let executable = false;
+      try {
+        executable = statSync(file).isFile() &&
+          (process.platform === "win32" || (statSync(file).mode & 0o111) !== 0);
+      } catch {
+        // The failed check below names the missing or non-executable hook.
+      }
+      results.push({
+        pass: executable,
+        label: `.clinerules/hooks/${name} present${process.platform === "win32" ? "" : " and executable"}`,
+        fix: `${projectedFileRepair("cline", `.clinerules/hooks/${name}`)}${process.platform === "win32" ? "" : "; ensure the file has its executable bit"}`,
+      });
     }
   } else if (harness === ".codex") {
     for (const [file, what] of [

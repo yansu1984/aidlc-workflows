@@ -9,19 +9,23 @@
 //   - {{SKILL_INVOKE}} — the user-facing skill command (`/aidlc`, `$aidlc`, …),
 //     substituted here.
 //   - {{SLOT:<name>}} — named per-harness slots, filled from the harness's
-//     onboarding.fills.ts. A slot with no fill renders empty (intentional
-//     "section omitted"); an UNKNOWN {{SLOT:...}} left in the output is a bug and
+//     onboarding.fills.ts. A slot with no fill uses a built-in default when
+//     declared, and otherwise renders empty (intentional "section omitted"); an UNKNOWN {{SLOT:...}} left in the output is a bug and
 //     throws — that is the "a new harness gets a complete doc, provably" guard.
 //
 // package.ts renders both templates for every harness. Adding a harness means
 // authoring one fills file and declaring its onboarding destinations.
+
+const DEFAULT_SLOTS: Record<string, string> = {
+  hook_permissions: "- **Hook permissions**: All 17 hooks are TypeScript (`.ts`) and run via `bun`. No executable bits required — works identically on macOS, Linux, and native Windows PowerShell.",
+};
 
 export type OnboardingFills = {
   /** The invoke command this harness uses, e.g. "/aidlc" or "$aidlc". */
   invoke: string;
   /**
    * Slot name → markdown body. A slot listed in the skeleton but absent here
-   * renders to empty (the section is intentionally omitted for this harness).
+   * uses its built-in default when one exists, and otherwise renders empty
    * Bodies should NOT carry a trailing newline; the renderer manages spacing.
    */
   slots: Record<string, string>;
@@ -49,7 +53,7 @@ export function renderOnboarding(skeleton: string, fills: OnboardingFills): stri
   // slot is omitted, so the section leaves no blank-line scar; a non-empty fill
   // replaces the marker in place.
   for (const name of declaredSlots(skeleton)) {
-    const body = fills.slots[name] ?? "";
+    const body = fills.slots[name] ?? DEFAULT_SLOTS[name] ?? "";
     const loneLine = new RegExp(`^\\{\\{SLOT:${name}\\}\\}\\n`, "m");
     if (body === "" && loneLine.test(out)) {
       out = out.replace(loneLine, "");

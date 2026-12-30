@@ -38,8 +38,9 @@ import { KIRO_HOOK_GROUPS } from "../harness/kiro-ide/hooks/aidlc-kiro-tool-name
 import kiro from "../harness/kiro/manifest.ts";
 import type { WorkResult } from "../tests/harness/work-open.ts";
 
-export const HARNESSES = ["claude", "codex", "copilot", "cursor", "kiro", "kiro-ide", "opencode"] as const;
+export const HARNESSES = ["cline", "claude", "codex", "copilot", "cursor", "kiro", "kiro-ide", "opencode"] as const;
 const HARNESS_DIRS: Record<(typeof HARNESSES)[number], string> = {
+  cline: ".cline",
   claude: ".claude",
   codex: ".codex",
   copilot: ".github",
@@ -50,6 +51,7 @@ const HARNESS_DIRS: Record<(typeof HARNESSES)[number], string> = {
 };
 // Where a copied project's own tool is: `bun <dir>/tools/aidlc.ts`.
 const COPY_TOOL_DIRS: Record<(typeof HARNESSES)[number], string> = {
+  cline: ".cline",
   claude: ".claude",
   codex: ".codex",
   copilot: ".aidlc",
@@ -164,7 +166,26 @@ export function dispatched(command: string): boolean {
  * wiring names; opencode's plugin gives the project folder itself (on Windows,
  * through the environment when it starts the aidlc.cmd launcher with cmd.exe).
  */
+export function clineHookCommands(project: string): string[] {
+  const directory = join(project, ".clinerules", "hooks");
+  if (!existsSync(directory)) return [];
+  const found = new Set<string>();
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    for (const line of readFileSync(join(directory, entry.name), "utf-8").split(/\r?\n/)) {
+      if (!line.startsWith("exec ")) continue;
+      const command = line.slice(5).replace(/ "\$@"$/, "").trim();
+      const launch = withoutBunLaunchOptions(command);
+      if (DISPATCHED.test(hookCommandOf(launch)) || ADAPTER_FILE.test(launch)) found.add(command);
+    }
+  }
+  return [...found].sort();
+}
+
 export function hookRuns(harness: string, project: string): { command: string; traced: boolean }[] {
+  if (harness === "cline") {
+    return clineHookCommands(project).map((command) => ({ command, traced: dispatched(command) }));
+  }
   if (harness === "opencode") {
     // The plugin passes the project folder itself; the shell reads it from the environment.
     return opencodeHookCommands(join(project, ".opencode", "plugin", "aidlc-opencode-adapter.ts"))
@@ -405,8 +426,16 @@ async function check(previous: string, candidate: string, target: string, root: 
     if (!before.output.includes(previous)) fail(`the installed release reports "${before.output}", not ${previous}`);
   }
 
-  // 2. A project for every harness, the person's own code committed, set up by the previous release.
-  const projects = HARNESSES.map((harness) => {
+  // 2. A project for every harness the previous release actually shipped. A
+  // newly added harness (Cline in 2.12.0) has no old project to update from.
+  const previousConfigHelp = copy ? "" : aidlc("harnesses before the update", ["config", "--help"]).output;
+  const previousOffers = (harness: string): boolean => {
+    if (harness !== "cline") return true;
+    return copy
+      ? existsSync(join(previousRuntime, harness))
+      : /^\s+cline\s+/m.test(previousConfigHelp);
+  };
+  const projects = HARNESSES.filter(previousOffers).map((harness) => {
     const project = join(root, `project-${harness}`);
     mkdirSync(project, { recursive: true });
     spawnSync("git", ["init", "--quiet", project], { encoding: "utf-8", timeout: STEP_TIMEOUT_MS });

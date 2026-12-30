@@ -451,7 +451,7 @@ function transform(
     // (aidlc-includes.ts ACTIVE_MEMORY_DIR), the same path on every install.
     const posixPath = srcPath.split(sep).join("/");
     if (
-      (harness === "cursor" || harness === "opencode" || harness === "copilot") &&
+      (harness === "cline" || harness === "cursor" || harness === "opencode" || harness === "copilot") &&
       posixPath.includes("/agents/") &&
       posixPath.endsWith("-agent.md")
     ) {
@@ -1050,7 +1050,7 @@ function buildTree(
   //    settings/cli.json chat.modelDefaults entries (effort rides on the model
   //    on Kiro - see aidlc-tiers.ts).
   const harnessSrcRoot = join(HARNESS_ROOT, m.name);
-  for (const { src, dst, projectRoot } of m.harnessFiles) {
+  for (const { src, dst, projectRoot, executable } of m.harnessFiles) {
     const srcPath = join(harnessSrcRoot, src);
     if (!existsSync(srcPath)) continue;
     const outPath = projectRoot ? join(outRoot, dst) : join(treeRoot, dst);
@@ -1072,7 +1072,7 @@ function buildTree(
         out = projectKiroCliJson(out);
       }
     }
-    writeFileSync(outPath, out);
+    writeFileSync(outPath, out, { mode: executable ? 0o755 : 0o666 });
   }
   // AI-DLC's .gitattributes part has one source, in core; it lands at the root
   // of a projection whose manifest declares it (writeProjectionData stops on a
@@ -1242,8 +1242,13 @@ function rewriteCopyLaunches(outRoot: string, m: HarnessManifest): void {
     "g",
   );
   const cursorShell = `Shell(bun:${m.harnessDir}/`;
+  const executableOutputs = new Set(
+    m.harnessFiles.filter((file) => file.executable).map((file) =>
+      join(file.projectRoot ? outRoot : join(outRoot, m.harnessDir), file.dst)
+    ),
+  );
   for (const file of walk(outRoot)) {
-    if (!/\.(?:md|mdc|json|toml|hook)$/.test(file)) continue;
+    if (!/\.(?:md|mdc|json|toml|hook)$/.test(file) && !executableOutputs.has(file)) continue;
     const markdown = /\.(?:md|mdc)$/.test(file);
     const value = readFileSync(file, "utf-8");
     const rewritten = value
@@ -1655,6 +1660,7 @@ function rewriteNativeInvocations(
   // <harness>` dispatcher route. Only these project onto that route; any other
   // hook file keeps the generic one-argument `engine hook <name>` rewrite.
   const adapterHookNames: Record<string, true> = {
+    "cline-adapter": true,
     "kiro-adapter": true,
     "codex-adapter": true,
     "cursor-adapter": true,
@@ -1675,8 +1681,13 @@ function rewriteNativeInvocations(
     "gi",
   );
   const bareToolCheck = new RegExp(bareToolPattern.source, "i");
+  const executableOutputs = new Set(
+    m.harnessFiles.filter((file) => file.executable).map((file) =>
+      join(file.projectRoot ? outRoot : join(outRoot, m.harnessDir), file.dst)
+    ),
+  );
   for (const file of walk(outRoot)) {
-    if (!/\.(?:md|mdc|json|toml|hook|ts)$/.test(file)) continue;
+    if (!/\.(?:md|mdc|json|toml|hook|ts)$/.test(file) && !executableOutputs.has(file)) continue;
     let value = readFileSync(file, "utf-8");
     // Claude's source hook/statusline dispatcher is rooted at the project, so
     // it still loads after an application command changes cwd. JSON escapes

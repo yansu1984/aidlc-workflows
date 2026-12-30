@@ -2612,7 +2612,7 @@ describe("t243 project initialization", () => {
   }, NATIVE_FIXTURE_SETUP_TIMEOUT_MS);
 
   test("every release tree lists each harness's shipped .gitignore part", () => {
-    const harnesses = ["claude", "codex", "copilot", "cursor", "kiro", "kiro-ide", "opencode"];
+    const harnesses = ["cline", "claude", "codex", "copilot", "cursor", "kiro", "kiro-ide", "opencode"];
     const parts = Object.fromEntries(harnesses.map((name) => {
       const root = join(REPO_ROOT, "dist-release", name);
       const harnessRoot = join(root, projectionFiles(root).descriptor.harnessDir);

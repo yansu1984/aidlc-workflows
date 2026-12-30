@@ -238,11 +238,12 @@ describe("an approved code plan is built as it is", () => {
 describe("t181 per-harness conductor-SKILL freshness gate (P11 RESOLVE-2)", () => {
   const skills = harnessSkills();
   const CLAUDE_SKILL = "harness/claude/skills/aidlc/SKILL.md";
+  const CLINE_SKILL = "harness/cline/skills/aidlc/SKILL.md";
   const CODEX_SKILL = "harness/codex/skills/aidlc/SKILL.md";
   const KIRO_IDE_SKILL = "harness/kiro-ide/skills/aidlc/SKILL.md";
   const KIRO_SKILL = "harness/kiro/skills/aidlc/SKILL.md";
   // The skills whose first command is `next --entry`: their prompt hook keeps the typed line for the engine to read.
-  const ENTRY_SKILLS = [CLAUDE_SKILL, CODEX_SKILL, KIRO_IDE_SKILL, KIRO_SKILL];
+  const ENTRY_SKILLS = [CLINE_SKILL, CLAUDE_SKILL, CODEX_SKILL, KIRO_IDE_SKILL, KIRO_SKILL];
   // Kiro CLI on V2 hands its prompt hook the skill body with `$ARGUMENTS` replaced, never the typed line, so that
   // skill writes it once, on a line of its own that no command carries.
   const KIRO_TYPED_LINE = "What they typed after `/aidlc`, which AI-DLC keeps on record and which goes on no command: " +
@@ -252,7 +253,7 @@ describe("t181 per-harness conductor-SKILL freshness gate (P11 RESOLVE-2)", () =
 
   test("the matrix-derived harness-SKILL set covers every shipped tree", () => {
     expect(skills.length).toBe(HARNESS_MATRIX.length);
-    for (const rel of skills) expect(existsSync(join(REPO_ROOT, rel)), rel).toBe(true);
+    for (const rel of skills) expect(() => readConductorSurface(rel), rel).not.toThrow();
   });
 
   test("no shipped conductor SKILL carries the retired `--init` command", () => {
@@ -260,7 +261,7 @@ describe("t181 per-harness conductor-SKILL freshness gate (P11 RESOLVE-2)", () =
     for (const harness of HARNESS_MATRIX) {
       for (const path of conductorSkillPaths(harness.name, join(REPO_ROOT, "harness", harness.name, "skills", "aidlc"))) {
         const rel = relative(REPO_ROOT, path);
-        const lines = readFileSync(path, "utf-8").split("\n");
+        const lines = readConductorSurface(path).split("\n");
         for (let i = 0; i < lines.length; i++) {
           if (BARE_INIT.test(lines[i])) {
             offenders.push(`${rel}:${i + 1}  ${lines[i].trim()}`);
@@ -451,7 +452,7 @@ describe("t181 per-harness conductor-SKILL freshness gate (P11 RESOLVE-2)", () =
   // person (the description and the argument hint list what they type).
   test("the Claude, Codex and Kiro skills' first command carries none of the person's words", () => {
     for (const rel of ENTRY_SKILLS) {
-      const body = readFileSync(join(REPO_ROOT, rel), "utf-8");
+      const body = readConductorSurface(rel);
       const lines = body.split("\n");
       const step = lines.find((line) => line.trimStart().startsWith("1. directive = the JSON printed by running"));
       // The Kiro CLI (V2) step keeps a comma before "bare": an older V2 hook reads the words of a step line that
@@ -807,7 +808,7 @@ describe("t181 per-harness conductor-SKILL freshness gate (P11 RESOLVE-2)", () =
   test("a stage the plan skips that a stage it keeps uses is said once on the offer", () => {
     const line = "When the `summary` carries `skipped_note`, say that line once, after the plan line.";
     const missing = skills.flatMap((rel) => {
-      const composer = readFileSync(join(REPO_ROOT, rel.replace(/SKILL\.md$/, "composer.md")), "utf-8");
+      const composer = readConductorSurface(rel.replace(/SKILL\.md$/, "composer.md"));
       return [
         ...(composer.split(line).length === 2 ? [] : [`${rel}: the plan check's skip line, once`]),
         ...(composer.includes("Apart from the `skipped_note` line, the composer's stage-decision table")
@@ -823,7 +824,7 @@ describe("t181 per-harness conductor-SKILL freshness gate (P11 RESOLVE-2)", () =
   // the validator's summary in the words the engine's dispatch gives.
   test("the plan line names the depth the work is created at, as the dispatch print words it", () => {
     const missing = skills.flatMap((rel) => {
-      const composer = readFileSync(join(REPO_ROOT, rel.replace(/SKILL\.md$/, "composer.md")), "utf-8");
+      const composer = readConductorSurface(rel.replace(/SKILL\.md$/, "composer.md"));
       return [
         ...(composer.includes("\"Plan: <scopeName>, <N> stages, <G> approval questions, <depth> depth (<detail>)\"")
           ? [] : [`${rel}: the plan line's depth`]),
@@ -1348,7 +1349,7 @@ describe("t181 per-harness conductor-SKILL freshness gate (P11 RESOLVE-2)", () =
     expectDefers(docs("docs/reference/15-stage-definition.md"), section(docs("docs/reference/15-stage-definition.md"), "- `subagent` — hub-and-spoke.", "\n- `pipeline`"));
     expectDefers(docs("docs/reference/17-skill-system.md"), section(docs("docs/reference/17-skill-system.md"), "| `run-stage` |", "\n"));
 
-    const ensembleBindings = ["Claude Code", "Kiro CLI", "Kiro IDE", "Codex CLI", "Cursor", "opencode", "GitHub Copilot"];
+    const ensembleBindings = ["Claude Code", "Kiro CLI", "Kiro IDE", "Codex CLI", "Cursor", "opencode", "GitHub Copilot", "Cline SR"];
     const trees = [
       { label: "core", protocols: docs("core/aidlc-common/protocols"), stages: docs("core/aidlc-common/stages"), skills: [] as string[] },
       ...HARNESS_MATRIX.map((harness) => ({
@@ -1370,7 +1371,7 @@ describe("t181 per-harness conductor-SKILL freshness gate (P11 RESOLVE-2)", () =
       const ensemble = join(tree.protocols, "stage-protocol-ensemble.md");
       expectDefers(ensemble, section(ensemble, "- **`mode: subagent`**", "\n- **`mode: "));
       const present = ensembleBindings.filter((name) => read(ensemble).includes(`\n### ${name}\n`));
-      expect(present.length, ensemble).toBe(tree.label === "core" ? ensembleBindings.length : 1);
+      expect(present.length, ensemble).toBe(tree.label === "core" ? ensembleBindings.length - 1 : 1);
       for (const name of present) {
         expectDefers(ensemble, section(ensemble, `\n### ${name}\n`, "\n---"));
       }

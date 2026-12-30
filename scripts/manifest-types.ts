@@ -20,7 +20,14 @@ export type DirMap = { src: string; dst: string };
  * such as Cursor's copy installer: the native projection, and so
  * `aidlc config`, leaves it out.
  */
-export type FileMap = { src: string; dst: string; projectRoot?: boolean; copyOnly?: boolean };
+export type FileMap = {
+  src: string;
+  dst: string;
+  projectRoot?: boolean;
+  copyOnly?: boolean;
+  /** Preserve a host hook's required executable bit in both release channels. */
+  executable?: boolean;
+};
 
 /**
  * Context handed to a harness emit() plugin. Everything it needs to write
@@ -85,6 +92,8 @@ export type RootIntegration = {
   policy: "managed-block" | "json-map" | "json-array" | "whole-file" | "jsonc-settings" | "json-entries";
   /** Stable marker identity for managed-block integrations. */
   marker?: string;
+  /** Root files such as VS Code file hooks that must remain executable after config. */
+  executable?: boolean;
   /**
    * union combines line-set content across installed harnesses (.gitignore).
    * identical declares byte-identical content every declaring harness ships,

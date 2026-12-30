@@ -156,6 +156,7 @@ const harnessNames = readdirSync(harnessRoot)
 
 const harnessLabels: Record<string, string> = {
   claude: "Claude Code",
+  cline: "Cline SR",
   codex: "Codex CLI",
   copilot: "GitHub Copilot",
   cursor: "Cursor",
@@ -309,6 +310,7 @@ describe("documentation parity derives current behavior from authored implementa
   test("documented harness roster matches every implementation manifest", () => {
     expect(harnessNames).toEqual([
       "claude",
+      "cline",
       "codex",
       "copilot",
       "cursor",

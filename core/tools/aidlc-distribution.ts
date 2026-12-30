@@ -17,6 +17,8 @@ export type RootIntegration = {
   /** json-entries adds AI-DLC's own entries (values and array strings, at any depth) to a team's JSON file. */
   policy: "managed-block" | "json-map" | "json-array" | "whole-file" | "jsonc-settings" | "json-entries";
   marker?: string;
+  /** Preserve the executable bit through config transactions (for example Cline file hooks). */
+  executable?: boolean;
   /** union combines shipped line sets (.gitignore); identical lets any declaring harness own byte-identical content; absent is exclusive. */
   shared?: "union" | "identical";
   jsonKey?: string;

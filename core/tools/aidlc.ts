@@ -1330,9 +1330,10 @@ function toolsDir(): string {
   return dispatcherDir();
 }
 
-type AdapterHarness = "codex" | "copilot" | "cursor" | "kiro" | "kiro-ide";
+type AdapterHarness = "cline" | "codex" | "copilot" | "cursor" | "kiro" | "kiro-ide";
 
 const ADAPTER_HARNESS_LEAF: Record<AdapterHarness, string> = {
+  cline: ".cline",
   codex: ".codex",
   copilot: ".aidlc",
   cursor: ".cursor",
@@ -1345,6 +1346,7 @@ function isAdapterHarness(value: string): value is AdapterHarness {
 }
 
 function adapterFile(harness: AdapterHarness): string {
+  if (harness === "cline") return "aidlc-cline-adapter.ts";
   if (harness === "codex") return "aidlc-codex-adapter.ts";
   if (harness === "copilot") return "aidlc-copilot-adapter.ts";
   if (harness === "cursor") return "aidlc-cursor-adapter.ts";
@@ -1772,6 +1774,7 @@ export function renderCommandHelp(command: PublicCommand): string {
     // Both Kiro trees' host is Kiro; these are the words the setup picker
     // shows for them (t230 pins every row to the picker's words).
     const harnessWords: Readonly<Record<string, string>> = {
+      cline: "Cline SR (VS Code extension 2.3.0+)",
       kiro: "Kiro CLI (V2)",
       "kiro-ide": "Kiro (Kiro IDE and Kiro CLI on its v3 engine)",
     };
