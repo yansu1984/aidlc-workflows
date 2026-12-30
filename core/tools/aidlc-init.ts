@@ -898,6 +898,7 @@ function configPositionals(argv: readonly string[]): Array<{ value: string; inde
 
 function modelHarness(value: string): ModelHarness {
   if (
+    value === "cline" ||
     value === "claude" ||
     value === "codex" ||
     value === "copilot" ||
@@ -11472,6 +11473,8 @@ function planRootIntegrations(
     } else if (priorContribution) {
       contributions[integration.path] = priorContribution;
     }
+    const modeNeedsRepair = integration.executable === true && targetRegular &&
+      (lstatSync(targetPath).mode & 0o111) === 0;
     if (
       !recordOnly &&
       targetExists &&
@@ -11480,10 +11483,15 @@ function planRootIntegrations(
       !adoptedLegacy
     ) {
       actions.push({ path: integration.path, action: "conflict", detail: "unowned whole file" });
-    } else if (currentHash === shippedHash) {
+    } else if (currentHash === shippedHash && !modeNeedsRepair) {
       actions.push({ path: integration.path, action: "preserve" });
     } else {
-      operations.push(writeOperation(integration.path, shipped, expected(targetPath)));
+      operations.push(writeOperation(
+        integration.path,
+        shipped,
+        expected(targetPath),
+        integration.executable === true ? 0o755 : undefined,
+      ));
       actions.push({
         path: integration.path,
         action: targetExists ? "update" : "create",

@@ -329,7 +329,7 @@ export interface ProjectHarness {
   frameworkVersion?: string;
 }
 
-const HARNESS_PRECEDENCE = [".claude", ".kiro", ".codex", ".cursor", ".aidlc"] as const;
+const HARNESS_PRECEDENCE = [".claude", ".cline", ".kiro", ".codex", ".cursor", ".aidlc"] as const;
 
 function markerRecord(path: string): Record<string, unknown> {
   let value: unknown;
@@ -1073,6 +1073,7 @@ export function runtimeHarnessName(
   // Copilot and OpenCode intentionally share .aidlc. Their harness.json name
   // above is the authoritative discriminator; retain OpenCode only as the
   // metadata-unavailable compatibility fallback.
+  if (harnessDir === ".cline") return "cline";
   if (harnessDir === ".aidlc") return "opencode";
   if (harnessDir === ".codex") return "codex";
   if (harnessDir === ".kiro") return "kiro";
@@ -1248,6 +1249,7 @@ export interface DirectiveLimit {
 // project-editable, so its own productName never reaches the model: the id
 // only selects one of these fixed names.
 const HOST_LABELS: Readonly<Record<string, string>> = {
+  cline: "Cline SR",
   claude: "Claude Code",
   codex: "Codex CLI",
   copilot: "GitHub Copilot",
@@ -1334,7 +1336,7 @@ export function linkOnTheWay(projectDir: string, target: string): string | null 
 // as far as it is made of these, so no name a repository chose reaches the
 // reader: a link deeper down is named by the AI-DLC folder that holds it.
 const AIDLC_FOLDER_NAMES = new Set([
-  ".aidlc", ".agents", ".claude", ".codex", ".cursor", ".github", ".kiro", ".opencode",
+  ".aidlc", ".agents", ".claude", ".cline", ".clinerules", ".codex", ".cursor", ".github", ".kiro", ".opencode",
   "agents", "aidlc", "aidlc-common", "command", "data", "hooks", "knowledge", "plugin",
   "rules", "scopes", "sensors", "settings", "skills", "spaces", "stages", "steering", "tools",
 ]);

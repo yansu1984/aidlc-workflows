@@ -59,7 +59,10 @@ const TRIGGER = "read `composer.md` beside this file first";
 function skillDirs(): Array<{ label: string; name: ShippedHarnessName; dir: string }> {
   const dirs: Array<{ label: string; name: ShippedHarnessName; dir: string }> = [];
   for (const harness of HARNESS_MATRIX) {
-    dirs.push({ label: `harness/${harness.name}`, name: harness.name, dir: join(harness.authoredRoot, "skills", "aidlc") });
+    const authored = join(harness.authoredRoot, "skills", "aidlc");
+    if (existsSync(join(authored, "SKILL.md"))) {
+      dirs.push({ label: `harness/${harness.name}`, name: harness.name, dir: authored });
+    }
     for (const channel of ["dist", "dist-release"]) {
       dirs.push({
         label: `${channel}/${harness.name}`,

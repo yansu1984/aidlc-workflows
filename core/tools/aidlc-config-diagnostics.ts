@@ -157,6 +157,8 @@ export function providerMenuCopy(
   harness: BedrockOrientedHarness,
 ): ProviderMenuCopy {
   switch (harness) {
+    case "cline":
+      return { bedrock: "record the manual Cline SR provider setup" };
     case "claude":
       return { bedrock: "write the AWS region and profile to settings.local.json, just for you" };
     case "codex":
@@ -595,6 +597,7 @@ export function readConfigDiagnosticRecords(harnessRoot: string): ConfigDiagnost
   }
   const distribution = value.distribution;
   if (
+    distribution !== "cline" &&
     distribution !== "claude" &&
     distribution !== "codex" &&
     distribution !== "copilot" &&
@@ -921,6 +924,10 @@ const HARNESS_CLI: Record<
     standIn?: (directory: string) => boolean;
   }
 > = {
+  cline: {
+    required: false,
+    install: "Cline SR 2.3.0 or later in VS Code is required; no Cline CLI is required for IDE use.",
+  },
   claude: {
     command: "claude",
     required: true,

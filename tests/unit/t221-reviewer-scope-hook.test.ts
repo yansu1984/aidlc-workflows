@@ -1704,6 +1704,26 @@ describe("t221 (c) harness registration and protocol prose", () => {
     }
   });
 
+  test("Cline PreToolUse file hook routes every tool through the shared guards", () => {
+    const harnesses = HARNESS_MATRIX.filter(
+      (harness) => harness.capabilities.reviewerScopeRegistration === "cline-hooks",
+    );
+    expect(harnesses.length).toBeGreaterThan(0);
+    for (const harness of harnesses) {
+      const hook = readFileSync(
+        join(harness.distRoot, ".clinerules", "hooks", "PreToolUse"),
+        "utf-8",
+      );
+      expect(hook).toContain("aidlc-cline-adapter.ts guards");
+      const adapter = readFileSync(
+        join(harness.engineRoot, "hooks", "aidlc-cline-adapter.ts"),
+        "utf-8",
+      );
+      expect(adapter).toContain("aidlc-reviewer-scope.ts");
+      expect(adapter).toContain("aidlc-state-transition-guard.ts");
+    }
+  });
+
   test("Cursor hooks.json wires the adapter's guards target on preToolUse", () => {
     const harnesses = HARNESS_MATRIX.filter(
       (harness) => harness.capabilities.reviewerScopeRegistration === "cursor-hooks",

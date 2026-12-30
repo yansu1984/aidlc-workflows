@@ -279,7 +279,7 @@ function subagent(s: Summary, name: string) {
 // may be given `--` before the words, and Cursor's adapter may take no route (`adapter cursor`). A copied tree may run
 // its adapter script itself (`aidlc-copilot-adapter.ts <route>`, `aidlc-cursor-adapter.ts <event>`).
 const AIDLC_HOOK_COMMAND =
-  /\b(?:aidlc(?:\.ts|\.exe|\.cmd)?(?:\\?["'])?\s+(?:--\s+)?engine\s+(?:hook\s+(?<hook>[a-z0-9-]+)|adapter\s+(?<harness>[a-z-]+)(?:\s+(?<route>[a-z][a-z0-9-]*))?)|aidlc-(?<script>copilot|cursor|codex|kiro)-adapter\.ts(?:\\?["'])?\s+(?<scriptRoute>[a-z][a-z0-9-]*))\b/i;
+  /\b(?:aidlc(?:\.ts|\.exe|\.cmd)?(?:\\?["'])?\s+(?:--\s+)?engine\s+(?:hook\s+(?<hook>[a-z0-9-]+)|adapter\s+(?<harness>[a-z-]+)(?:\s+(?<route>[a-z][a-z0-9-]*))?)|aidlc-(?<script>cline|copilot|cursor|codex|kiro)-adapter\.ts(?:\\?["'])?\s+(?<scriptRoute>[a-z][a-z0-9-]*))\b/i;
 // The hosts' own refusal records, each read only from a failed result (a file the agent read can quote any of
 // them). Claude Code starts a PreToolUse refusal with `PreToolUse:<tool> hook error: `, then the hook's command in
 // brackets when the hook only exited 2; a JSON deny, which AI-DLC prints on Claude, gives the reason alone, and an
@@ -293,11 +293,11 @@ const CLAUDE_STOP_FEEDBACK = /^Stop hook (?:feedback|error):\s*(?:\[(?!aidlc\]\s
 function aidlcHookName(command: string): string | null {
   const m = command.match(AIDLC_HOOK_COMMAND);
   if (!m) return null;
-  // Cursor's adapter takes its host's event names (`guards`, `stop`), so its blocks are all `cursor-adapter`, native
-  // or copied.
+  // Cursor and Cline adapters take host event names (`guards`, `stop`), so their blocks are all
+  // `<harness>-adapter`, native or copied.
   const g = Object.fromEntries(Object.entries(m.groups ?? {}).map(([k, v]) => [k, v?.toLowerCase()]));
   const harness = g.harness ?? g.script;
-  return harness === "cursor" ? "cursor-adapter" : (g.hook ?? g.route ?? g.scriptRoute ?? `${harness}-adapter`);
+  return harness === "cursor" || harness === "cline" ? `${harness}-adapter` : (g.hook ?? g.route ?? g.scriptRoute ?? `${harness}-adapter`);
 }
 
 // An AI-DLC command as the agent typed it, native (`engine orchestrate next` after `aidlc`) or from a copied

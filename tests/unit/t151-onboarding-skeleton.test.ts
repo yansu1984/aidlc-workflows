@@ -46,11 +46,12 @@ describe("t151 neutral and native onboarding", () => {
     expect(renderNeutralOnboarding(NEUTRAL)).toBe(NEUTRAL);
   });
 
-  test("the native skeleton exposes frontmatter and eight body fills", () => {
+  test("the native skeleton exposes frontmatter and nine body fills", () => {
     expect(HARNESS.startsWith("{{SLOT:frontmatter}}\n{{SLOT:title_block}}\n")).toBe(true);
     expect(declaredSlots(HARNESS).sort()).toEqual([
       "agents_note",
       "frontmatter",
+      "hook_permissions",
       "hook_permissions_note",
       "prereq_bullets",
       "prereq_bullets_tail",
@@ -214,11 +215,11 @@ describe("t151 neutral and native onboarding", () => {
     }
   });
 
-  test("all five identical-sharing harnesses ship byte-identical root instructions", () => {
+  test("all six identical-sharing harnesses ship byte-identical root instructions", () => {
     const sharing = HARNESS_MATRIX.filter((h) => h.manifest.rootIntegrations.some(
       (integration) => integration.path === "AGENTS.md" && integration.shared === "identical",
     ));
-    expect(sharing.map((h) => h.name)).toEqual(["codex", "cursor", "kiro", "kiro-ide", "opencode"]);
+    expect(sharing.map((h) => h.name)).toEqual(["cline", "codex", "cursor", "kiro", "kiro-ide", "opencode"]);
     const expected = Buffer.from(NEUTRAL);
     for (const harness of sharing) {
       expect(readFileSync(harness.onboardingDist), harness.name).toEqual(expected);

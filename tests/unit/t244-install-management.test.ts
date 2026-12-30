@@ -116,6 +116,7 @@ const RELEASE_VERIFIER = join(REPO_ROOT, "scripts", "verify-release.ts");
 const UTILITY = join(REPO_ROOT, "core", "tools", "aidlc-utility.ts");
 const RELEASE_HARNESSES = [
   "claude",
+  "cline",
   "codex",
   "copilot",
   "cursor",

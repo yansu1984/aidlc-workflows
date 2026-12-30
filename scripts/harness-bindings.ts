@@ -22,6 +22,12 @@ export const BINDING_HEADINGS: Readonly<Record<string, string>> = {
   copilot: "GitHub Copilot",
 };
 
+// Cline shares Cursor's conservative task-fan-out topology, projected to
+// Cline SR's spawn_agent vocabulary rather than duplicating the core protocol.
+const BINDING_PROJECTIONS: Readonly<Record<string, { own: string; source: string }>> = {
+  cline: { own: "Cline SR", source: "Cursor" },
+};
+
 const TOOL_NAMES: ReadonlySet<string> = new Set(Object.values(BINDING_HEADINGS));
 
 type Heading = { line: number; level: number; text: string };
@@ -50,8 +56,10 @@ function headingsOutsideFences(lines: string[]): Heading[] {
  * seven subsections until it adds its own).
  */
 export function keepOwnHarnessBindings(content: string, harness: string, file: string): string {
-  const own = BINDING_HEADINGS[harness];
-  if (own === undefined) return content;
+  const projection = BINDING_PROJECTIONS[harness];
+  const own = projection?.own ?? BINDING_HEADINGS[harness];
+  const source = projection?.source ?? own;
+  if (own === undefined || source === undefined) return content;
   const lines = content.split("\n");
   // A run that reaches the end of the file stops before the empty piece the
   // final newline leaves, so the module keeps its trailing newline, CRLF or LF.
@@ -86,7 +94,20 @@ export function keepOwnHarnessBindings(content: string, harness: string, file: s
       );
     }
     for (const section of sections) {
-      if (section.text === own) continue;
+      if (section.text === source) {
+        if (source !== own) {
+          for (let line = section.from; line < section.to; line++) {
+            lines[line] = lines[line]
+              .replaceAll("Cursor", own)
+              .replaceAll(".cursor", ".cline")
+              .replace(/\bTasks\b/g, "spawn_agent calls")
+              .replace(/\bTask\b/g, "spawn_agent")
+              .replace(/\btasks\b/g, "spawns")
+              .replace(/\btask\b/g, "spawn");
+          }
+        }
+        continue;
+      }
       for (let line = section.from; line < section.to; line++) drop.add(line);
     }
     i = j;

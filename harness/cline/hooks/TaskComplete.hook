@@ -1,0 +1,2 @@
+#!/bin/sh
+exec bun .cline/hooks/aidlc-cline-adapter.ts stop "$@"

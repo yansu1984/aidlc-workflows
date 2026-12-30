@@ -445,6 +445,10 @@ describe("t266 conversation-language rules", () => {
       let surface: string;
       let required: string;
       switch (include) {
+        case "cline-rule":
+          surface = join(harness.engineRoot, "rules", "aidlc.md");
+          required = COPY_DIR;
+          break;
         case "claude-import":
           // Claude @-imports resolve relative to the importing file; from
           // .claude/rules/ the workspace root is ../../.

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { clineText } from "../../harness/cline/emit.ts";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -10,6 +11,7 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 // tests/harness/harness-matrix.ts checks every harness has an entry and that
 // its manifest ships each file.
 export const CONDUCTOR_SKILL_FILES = {
+  cline: ["SKILL.md"],
   claude: ["SKILL.md"],
   codex: ["SKILL.md"],
   copilot: ["SKILL.md"],
@@ -33,6 +35,9 @@ export function conductorSkillPaths(name: ConductorSkillHarness, skillDir: strin
 
 /** The conductor skill's whole text: every file of it, in order; a missing one throws. */
 export function conductorSkillText(name: ConductorSkillHarness, skillDir: string): string {
+  if (name === "cline" && skillDir === join(REPO_ROOT, "harness", "cline", "skills", "aidlc")) {
+    return readConductorSurface(join(skillDir, "SKILL.md"));
+  }
   return conductorSkillPaths(name, skillDir).map((path) => readFileSync(path, "utf-8")).join("\n");
 }
 
@@ -45,6 +50,13 @@ export function conductorSkillText(name: ConductorSkillHarness, skillDir: string
 export function readConductorSurface(path: string): string {
   const absolute = isAbsolute(path) ? path : join(REPO_ROOT, path);
   const [root, name] = relative(REPO_ROOT, absolute).split(sep);
+  if (
+    root === "harness" && name === "cline" &&
+    ["SKILL.md", "composer.md", "tables.md"].includes(basename(absolute))
+  ) {
+    const shared = join(REPO_ROOT, "harness", "claude", "skills", "aidlc", basename(absolute));
+    return clineText(readFileSync(shared, "utf-8"));
+  }
   const isSkill =
     basename(absolute) === "SKILL.md" &&
     basename(dirname(absolute)) === "aidlc" &&

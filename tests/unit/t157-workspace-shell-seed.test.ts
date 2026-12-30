@@ -163,6 +163,11 @@ describe("t157 seeded workspace shell + re-rooted .gitignore (SEED)", () => {
         // native include (both Copilot surfaces expand @-imports).
         const agentsMd = readFileSync(harness.onboardingDist, "utf-8");
         expect(agentsMd, harness.name).toContain("@aidlc/.aidlc-engine/active-memory/org.md");
+      } else if (harness.capabilities.memoryInclude === "cline-rule") {
+        const rule = readFileSync(join(harness.engineRoot, "rules", "aidlc.md"), "utf-8");
+        expect(rule).toContain("aidlc/.aidlc-engine/active-memory/org.md");
+        expect(rule).not.toContain("alwaysApply:");
+        expect(existsSync(harness.onboardingDist)).toBe(true);
       } else if (harness.capabilities.memoryInclude === "cursor-rule") {
         // Cursor: the alwaysApply rule lists the method files as plain paths
         // (no @-import expansion on Cursor); the sessionStart hook injects the

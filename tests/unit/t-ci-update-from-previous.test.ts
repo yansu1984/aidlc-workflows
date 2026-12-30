@@ -116,7 +116,7 @@ describe("ci-update-from-previous helpers", () => {
 
   test("a harness the release ships that the check does not set up is named", () => {
     const shipped = (names: string[]) => ({ distributions: names.map((name) => ({ name })) });
-    expect(uncheckedHarnesses(shipped(["claude", "codex", "copilot", "cursor", "kiro", "kiro-ide", "opencode"]))).toEqual([]);
+    expect(uncheckedHarnesses(shipped(["cline", "claude", "codex", "copilot", "cursor", "kiro", "kiro-ide", "opencode"]))).toEqual([]);
     expect(uncheckedHarnesses(shipped(["claude", "newcli"]))).toEqual(["newcli"]);
     expect(uncheckedHarnesses({})).toEqual([]);
   });
@@ -229,6 +229,18 @@ describe("ci-update-from-previous helpers", () => {
     expect(found("cursor", ".cursor")).toContain(withCopyLaunchOptions("bun .cursor/hooks/aidlc-cursor-adapter.ts guards"));
     expect(found("kiro", ".kiro")).toContain(withCopyLaunchOptions(`bun .kiro/tools/aidlc.ts engine adapter kiro continue-workflow${kiroManifest.hookCommandSuffix}`));
     expect(found("kiro-ide", ".kiro")).toContain(withCopyLaunchOptions("bun .kiro/tools/aidlc.ts engine adapter kiro-ide guard-tool-call"));
+  });
+
+  test("Cline file hooks are found in both copy and native projections", () => {
+    const copy = hookRuns("cline", join(REPO_ROOT, "dist", "cline"));
+    expect(copy).toHaveLength(9);
+    expect(copy).toContainEqual({
+      command: withCopyLaunchOptions("bun .cline/hooks/aidlc-cline-adapter.ts guards"),
+      traced: false,
+    });
+    const native = hookRuns("cline", join(REPO_ROOT, "dist-release", "cline"));
+    expect(native).toHaveLength(9);
+    expect(native).toContainEqual({ command: "aidlc engine adapter cline guards", traced: true });
   });
 
   test("only a command the engine's dispatcher runs is held to the hook phase trace", () => {

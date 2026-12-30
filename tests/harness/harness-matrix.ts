@@ -8,6 +8,7 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const HARNESS_ROOT = join(REPO_ROOT, "harness");
 
 type ReviewerScopeRegistration =
+  | "cline-hooks"
   | "claude-settings"
   | "codex-hooks"
   | "copilot-hooks"
@@ -33,6 +34,7 @@ type HarnessCapabilities = {
     wiringFile: string | null;
   };
   memoryInclude:
+    | "cline-rule"
     | "claude-import"
     | "codex-engine"
     | "copilot-agents-md"
@@ -49,6 +51,40 @@ type HarnessCapabilities = {
 // explicit makes harness-specific test selection reviewable and prevents a new
 // manifest from inheriting an accidental default.
 const HARNESS_CAPABILITIES = {
+  cline: {
+    harnessDir: ".cline",
+    onboarding: {
+      mode: "manifest",
+      fills: "onboarding.fills.ts",
+      dist: "AGENTS.md",
+      harnessDist: ".cline/rules/aidlc-onboarding.md",
+    },
+    rootFiles: [
+      ".gitattributes",
+      ".gitignore",
+      "AGENTS.md",
+      ".clinerules/hooks/TaskStart",
+      ".clinerules/hooks/TaskResume",
+      ".clinerules/hooks/TaskCancel",
+      ".clinerules/hooks/TaskError",
+      ".clinerules/hooks/TaskComplete",
+      ".clinerules/hooks/UserPromptSubmit",
+      ".clinerules/hooks/PreToolUse",
+      ".clinerules/hooks/PostToolUse",
+      ".clinerules/hooks/PreCompact",
+    ],
+    skillsRoot: ".cline/skills",
+    plugin: {
+      kind: "store",
+      manifestDir: ".cline-plugin",
+      marketplaceDir: ".cline-plugin",
+      wiringFile: "hooks/hooks.json",
+    },
+    memoryInclude: "cline-rule",
+    kiroAgentJson: false,
+    ideAgentTools: false,
+    reviewerScopeRegistration: "cline-hooks",
+  },
   claude: {
     harnessDir: ".claude",
     onboarding: {
@@ -288,13 +324,15 @@ function validateManifest(
     fail(name, "kiroAgentJson does not agree with manifest harnessFiles");
   }
   if (
+    (capabilities.memoryInclude === "cline-rule") !==
+      (name === "cline" && manifest.harnessFiles.some((file) => file.dst === "rules/aidlc.md")) ||
     (capabilities.memoryInclude === "kiro-resources") !== hasKiroAgentJson ||
     (capabilities.memoryInclude === "kiro-steering") !==
       manifest.harnessFiles.some(
         (file) => file.dst === "steering/aidlc-active-memory.md",
       ) ||
     (capabilities.memoryInclude === "claude-import") !==
-      manifest.harnessFiles.some((file) => file.dst === "rules/aidlc.md") ||
+      (name === "claude" && manifest.harnessFiles.some((file) => file.dst === "rules/aidlc.md")) ||
     (capabilities.memoryInclude === "codex-engine") !==
       (manifest.orchestratorSkillPath === ".agents/skills/aidlc/SKILL.md") ||
     (capabilities.memoryInclude === "opencode-instructions") !==

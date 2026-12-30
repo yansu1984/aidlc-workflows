@@ -20,6 +20,7 @@ import {
 
 const RELEASE_DISTRIBUTIONS = [
   "claude",
+  "cline",
   "codex",
   "copilot",
   "cursor",
